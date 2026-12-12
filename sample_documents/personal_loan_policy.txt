@@ -1,0 +1,21 @@
+SMARTBANK - SAMPLE PERSONAL LOAN POLICY
+FICTIONAL DOCUMENT FOR SOFTWARE DEMONSTRATION ONLY
+
+Eligibility:
+Applicants must be at least 20 years old and provide proof of identity and income.
+Final approval is subject to the bank's assessment and verification process.
+
+Required documents:
+1. Government-issued identity document.
+2. Recent income evidence, such as salary slips or bank statements.
+3. Contact information and current residential address.
+
+Repayment:
+Customers must make repayments according to the schedule stated in their loan agreement.
+Early repayment conditions, fees, and applicable charges are governed by the signed agreement.
+Customers should contact the bank for a customer-specific payoff quotation.
+
+Document reference: SB-PL-001
+Document date: 2026-01-15
+
+This sample policy is fictional and is not financial or legal advice.

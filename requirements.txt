@@ -1,0 +1,28 @@
+
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.34,<1.0
+python-multipart>=0.0.20
+pydantic>=2.10,<3.0
+pydantic-settings>=2.7,<3.0
+
+# LangChain
+langchain>=0.3.20,<1.0
+langchain-core>=0.3.85,<1.0
+langchain-google-genai==2.1.12
+langchain-chroma>=0.2.2,<1.0
+langchain-text-splitters>=0.3.6,<1.0
+
+# Vector Database
+chromadb>=0.6.3,<2.0
+
+# PDF and OCR
+PyMuPDF>=1.25,<2.0
+pytesseract>=0.3.13,<1.0
+Pillow>=11.1,<13.0
+
+# Testing
+pytest>=8.3,<9.0
+httpx>=0.28,<1.0
+
+# Log
+python-json-logger>=3.0,<4.0

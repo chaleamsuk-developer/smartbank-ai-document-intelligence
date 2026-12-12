@@ -1,0 +1,6 @@
+Document Type: Personal Loan Application
+Customer Name: Alex Example
+Document Number: APP-2026-00017
+Document Date: 2026-02-10
+Requested Amount: THB 250,000
+Fictional sample data for testing information extraction only.
