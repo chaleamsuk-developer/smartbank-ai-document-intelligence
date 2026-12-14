@@ -1,19 +1,21 @@
 # SmartBank AI Document Intelligence
 
-Backend-only AI document intelligence portfolio project built with **Python, FastAPI, LangChain, Google Gemini, ChromaDB, RAG, PDF Processing, OCR, Structured Information Extraction, Pytest, and Docker**.
+Backend-only AI document intelligence application built with **Python, FastAPI, LangChain, Google Gemini, ChromaDB, Retrieval-Augmented Generation (RAG), PDF Processing, OCR, Structured Information Extraction, Pytest, and Docker**.
 
-This project demonstrates how AI can process fictional banking documents, extract structured information, retrieve relevant document content, and generate context-grounded answers using a Large Language Model (LLM).
+This project demonstrates how AI can process banking documents, extract structured information, retrieve relevant document content, and generate context-grounded answers using a Large Language Model (LLM).
 
-> **Disclaimer:** All banking content in this repository is fictional. This project is a technical demonstration, not a real banking service or financial/legal advice. Never upload confidential customer or company documents.
+> **Disclaimer:** All banking documents and customer information in this repository are fictional. This project is a technical demonstration, not a real banking service or financial, legal, or credit advice. Never upload confidential customer or company documents.
 
 ---
 
 ## Features
 
-- **Document Upload:** Upload PDF, TXT, and Markdown files.
+- **Multi-format Document Upload:** Support PDF, TXT, Markdown, JPG, JPEG, and PNG files.
 - **PDF Text Extraction:** Extract selectable text from PDF documents using PyMuPDF.
-- **OCR Processing:** Use Tesseract OCR as a fallback for scanned PDF pages.
-- **Text Chunking:** Split documents into overlapping chunks using LangChain Text Splitters.
+- **Scanned PDF OCR:** Render PDF pages as images and extract text using PyMuPDF, Pillow, and Tesseract OCR.
+- **Direct Image OCR:** Extract text directly from JPG, JPEG, and PNG images using Pillow and Tesseract OCR.
+- **Thai and English OCR:** Configure Tesseract to recognize Thai and English text using `tha+eng`.
+- **Text Chunking:** Split extracted documents into overlapping chunks using LangChain Text Splitters.
 - **Gemini Embeddings:** Convert document chunks and user questions into vector embeddings using Google Gemini Embeddings.
 - **Vector Database:** Store and persist document vectors, text, and metadata in ChromaDB.
 - **Retrieval-Augmented Generation (RAG):** Retrieve relevant document chunks and generate context-grounded answers using Google Gemini.
@@ -40,9 +42,12 @@ This project demonstrates how AI can process fictional banking documents, extrac
 | Embedding Model | Gemini Embedding 001 |
 | Vector Database | ChromaDB |
 | PDF Processing | PyMuPDF |
-| OCR | Tesseract OCR, pytesseract, Pillow |
+| Image Processing | Pillow |
+| OCR Engine | Tesseract OCR |
+| Python OCR Integration | pytesseract |
+| OCR Languages | Thai and English |
 | Data Validation | Pydantic |
-| Configuration | Pydantic Settings, python-dotenv |
+| Configuration | Pydantic Settings |
 | Logging | Python Logging, python-json-logger |
 | API Documentation | Swagger UI / OpenAPI |
 | Testing | Pytest, HTTPX |
@@ -53,117 +58,208 @@ This project demonstrates how AI can process fictional banking documents, extrac
 ## Architecture
 
 ```text
-                 Swagger UI / API Client
-                           |
-                           v
-                      FastAPI
-                           |
-              +------------+------------+
-              |                         |
-              v                         v
-         Document API                Chat API
-              |                         |
-              v                         v
-       Document Service              RAG Service
-              |                         |
-       +------+------+          +-------+--------+
-       |      |      |          |       |        |
-       v      v      v          v       v        v
-    PyMuPDF Tesseract LangChain Gemini ChromaDB Gemini
-             OCR     Splitter  Embedding Retrieval LLM
-       |                         |       |
-       +------------+------------+       |
-                    |                    |
-                    v                    v
-              ChromaDB Vector Store <----+
-                    |
-                    v
-              Retrieved Context
-                    |
-                    v
-               Gemini LLM
-                    |
-                    v
-              Answer + Sources
+                   Swagger UI / API Client
+                            |
+                            v
+                         FastAPI
+                            |
+                 +----------+----------+
+                 |                     |
+                 v                     v
+            Document API            Chat API
+                 |                     |
+                 v                     v
+          Document Service          RAG Service
+                 |                     |
+       +---------+----------+          |
+       |         |          |          |
+       v         v          v          v
+    PyMuPDF   Pillow    Tesseract    Gemini
+       |         |        OCR       Embedding
+       |         |          |          |
+       +---------+----------+          |
+                 |                     |
+                 v                     v
+           Extracted Text         ChromaDB
+                 |                     |
+                 v                     v
+           LangChain Splitter    Similarity Search
+                 |                     |
+                 v                     v
+           Gemini Embeddings    Retrieved Context
+                 |                     |
+                 v                     v
+              ChromaDB              Gemini LLM
+                                       |
+                                       v
+                                 Answer + Sources
 
 
-          Information Extraction
-                    |
-                    v
-              Input Text
-                    |
-                    v
-              LangChain Prompt
-                    |
-                    v
-                Gemini LLM
-                    |
-                    v
-             Pydantic Validation
-                    |
-                    v
-             Structured Output
+              Information Extraction
+                        |
+                        v
+                    Input Text
+                        |
+                        v
+                 LangChain Prompt
+                        |
+                        v
+                    Gemini LLM
+                        |
+                        v
+                 Pydantic Validation
+                        |
+                        v
+                 Structured Output
 
 
-             HTTP Request Logging
-                    |
-                    v
-             Request Middleware
-                    |
-                    v
-           JSON Structured Logs
+                HTTP Request Logging
+                        |
+                        v
+                Request Middleware
+                        |
+                        v
+                JSON Structured Logs
 ```
 
 ### Main Processing Flow
 
 **1. Document Processing**
 
+The application supports different extraction workflows depending on the uploaded file type.
+
+**PDF Text-Based**
+
 ```text
-Upload Document
-      |
-      v
+Upload PDF
+    |
+    v
 Validate File
-      |
-      v
-Extract Text (PDF / TXT / Markdown)
-      |
-      v
-OCR Fallback (Scanned PDF)
-      |
-      v
-Split Text into Chunks
-      |
-      v
-Generate Gemini Embeddings
-      |
-      v
-Store Vectors and Metadata in ChromaDB
+    |
+    v
+PyMuPDF: Extract Selectable Text
+    |
+    v
+LangChain Document
+    |
+    v
+Text Chunking
+    |
+    v
+Gemini Embeddings
+    |
+    v
+Store in ChromaDB
+```
+
+**PDF Image-Only / Scanned PDF**
+
+```text
+Upload PDF
+    |
+    v
+PyMuPDF: Open PDF
+    |
+    v
+Render PDF Page as Image
+    |
+    v
+Pillow: Open Rendered Image
+    |
+    v
+Tesseract OCR
+    |
+    v
+Extracted Text
+    |
+    v
+LangChain Document
+    |
+    v
+Text Chunking
+    |
+    v
+Gemini Embeddings
+    |
+    v
+Store in ChromaDB
+```
+
+**Direct JPG / JPEG / PNG**
+
+```text
+Upload Image
+    |
+    v
+Validate File
+    |
+    v
+Pillow: Open Image
+    |
+    v
+Tesseract OCR
+    |
+    v
+Extracted Text
+    |
+    v
+LangChain Document
+    |
+    v
+Text Chunking
+    |
+    v
+Gemini Embeddings
+    |
+    v
+Store in ChromaDB
+```
+
+**TXT / Markdown**
+
+```text
+Upload Text File
+    |
+    v
+Read Text Directly
+    |
+    v
+LangChain Document
+    |
+    v
+Text Chunking
+    |
+    v
+Gemini Embeddings
+    |
+    v
+Store in ChromaDB
 ```
 
 **2. RAG Question Answering**
 
 ```text
 User Question
-      |
-      v
+    |
+    v
 Generate Query Embedding
-      |
-      v
+    |
+    v
 Similarity Search in ChromaDB
-      |
-      v
+    |
+    v
 Retrieve Relevant Document Chunks
-      |
-      v
+    |
+    v
 Build Prompt with Retrieved Context
-      |
-      v
+    |
+    v
 Send Prompt to Gemini LLM
-      |
-      v
+    |
+    v
 Generate Context-Grounded Answer
-      |
-      v
+    |
+    v
 Return Answer + Source References
 ```
 
@@ -198,7 +294,8 @@ Return Structured Data
 - Python 3.12 recommended (Python 3.11+).
 - Visual Studio Code.
 - Google AI Studio API Key.
-- Tesseract OCR engine for scanned PDF processing (optional for text-based PDFs).
+- Tesseract OCR engine for scanned PDF and image OCR.
+- Thai and English Tesseract language data for Thai-English OCR.
 - Docker Desktop (optional).
 
 ### Google Gemini API
@@ -260,13 +357,13 @@ pip install -r requirements.txt
 
 ### 5. Configure Environment Variables
 
-Create your local `.env` file from the example:
+Create a local `.env` file from the example:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` and configure your own Google API key:
+Open `.env` and configure your own Google API key and application settings:
 
 ```env
 GOOGLE_API_KEY=your_google_api_key
@@ -280,7 +377,7 @@ CHUNK_SIZE=900
 CHUNK_OVERLAP=150
 
 OCR_ENABLED=true
-OCR_LANGUAGE=eng
+OCR_LANGUAGE=tha+eng
 
 MAX_UPLOAD_MB=15
 ```
@@ -292,25 +389,65 @@ MAX_UPLOAD_MB=15
 - `.env.example` is provided as a configuration template.
 - Never expose your Google API key in source code, logs, or public repositories.
 
-### 6. Optional: Install Tesseract OCR
+### 6. Install Tesseract OCR
 
-Tesseract is required for OCR processing of scanned PDF pages.
+Tesseract is required for scanned PDF and direct image OCR.
 
-Install Tesseract OCR for Windows and ensure that `tesseract.exe` is available in your system PATH.
+Install Tesseract OCR for Windows using the UB Mannheim distribution:
 
-Verify the installation:
+https://github.com/UB-Mannheim/tesseract/wiki
+
+After installation, verify that the executable is available:
 
 ```powershell
 tesseract --version
 ```
 
-For Thai OCR, install the Thai language data and update `.env`:
+If the command is not recognized, add the Tesseract installation directory to your Windows PATH.
+
+The default installation directory is commonly:
+
+```text
+C:\Program Files\Tesseract-OCR
+```
+
+### 7. Install OCR Language Data
+
+The application is configured to recognize Thai and English:
 
 ```env
 OCR_LANGUAGE=tha+eng
 ```
 
-### 7. Start the FastAPI Application
+Verify the installed language data:
+
+```powershell
+tesseract --list-langs
+```
+
+The output should include:
+
+```text
+eng
+osd
+tha
+```
+
+If Thai language data is missing, download `tha.traineddata` from:
+
+https://github.com/tesseract-ocr/tessdata_best
+
+Place the file in the Tesseract `tessdata` directory.
+
+For example:
+
+```text
+C:\Program Files\Tesseract-OCR\tessdata\tha.traineddata
+```
+
+Restart the terminal or Visual Studio Code after changing the PATH.
+
+### 8. Start the FastAPI Application
 
 ```powershell
 uvicorn app.main:app --reload
@@ -336,16 +473,11 @@ http://127.0.0.1:8000/api/v1
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/documents/upload` | Upload and process a document |
+| POST | `/documents/upload` | Upload and process PDF, TXT, MD, JPG, JPEG, or PNG |
 | GET | `/documents` | List indexed documents |
 | DELETE | `/documents/{document_id}` | Delete a document and its indexed chunks |
 | POST | `/documents/extract` | Extract structured banking information |
 | POST | `/chat/ask` | Ask questions using RAG |
-
-Additional endpoint:
-
-| Method | Endpoint | Description |
-|---|---|---|
 | GET | `/health` | Check application health |
 
 ### 1. Upload a Document
@@ -356,17 +488,55 @@ Endpoint:
 POST /api/v1/documents/upload
 ```
 
+Supported formats:
+
+| File Type | Extension | Processing |
+|---|---|---|
+| Text-based PDF | `.pdf` | PyMuPDF text extraction |
+| Scanned / Image-only PDF | `.pdf` | PyMuPDF + Pillow + Tesseract OCR |
+| Plain Text | `.txt` | Direct text extraction |
+| Markdown | `.md` | Direct text extraction |
+| JPEG Image | `.jpg`, `.jpeg` | Pillow + Tesseract OCR |
+| PNG Image | `.png` | Pillow + Tesseract OCR |
+
 Using Swagger UI:
 
 1. Open `/docs`.
 2. Expand `POST /api/v1/documents/upload`.
 3. Click **Try it out**.
-4. Select `sample_documents/personal_loan_policy.txt`.
+4. Select a supported document.
 5. Click **Execute**.
 
-The application processes the uploaded document, splits its text into chunks, generates Gemini embeddings, and stores the resulting vectors and metadata in ChromaDB.
+The application validates the file format and upload size before processing.
+
+The application then extracts text, creates LangChain documents, splits the text into chunks, generates Gemini embeddings, and stores vectors and metadata in ChromaDB.
 
 A valid Google API key is required for embedding generation.
+
+Example successful response:
+
+```json
+{
+  "document_id": "example-document-id",
+  "filename": "bank_statement.jpg",
+  "pages": 1,
+  "chunks_indexed": 1,
+  "extraction_method": "image_ocr"
+}
+```
+
+Possible extraction methods:
+
+| Extraction Method | Description |
+|---|---|
+| `pdf_text` | Extracted selectable PDF text |
+| `pdf_text_and_ocr` | PDF text extraction with OCR fallback |
+| `image_ocr` | Direct image OCR |
+| `plain_text` | TXT / Markdown extraction |
+
+For PDF documents, OCR fallback is triggered when the extracted text contains fewer than 20 characters and OCR is enabled.
+
+For direct JPG, JPEG, and PNG uploads, OCR is used to extract text from the image.
 
 ### 2. Ask a Question Using RAG
 
@@ -576,12 +746,36 @@ This provides a foundation for request monitoring and troubleshooting.
 Run the test suite:
 
 ```powershell
-pytest -q
+python -m pytest -q
 ```
 
-The project includes tests covering application health, document chunking, vector store functionality, and Gemini connectivity and embeddings.
+The project includes tests covering:
 
-**Note:** Tests that interact with Gemini require a valid `GOOGLE_API_KEY` in `.env` and may consume API quota. Check individual test implementations to identify which tests require external API access.
+- Application health.
+- Document chunking.
+- Vector store functionality.
+- Gemini connectivity.
+- Gemini embeddings.
+
+Tests that interact with Gemini require a valid `GOOGLE_API_KEY` in `.env` and may consume API quota.
+
+Check individual test implementations to identify which tests require external API access.
+
+### Manual API Testing
+
+The following scenarios can also be tested using Swagger UI:
+
+- Upload a text-based PDF.
+- Upload a scanned PDF.
+- Upload a JPG image.
+- Upload a PNG image.
+- Upload TXT and Markdown documents.
+- Retrieve indexed documents.
+- Ask questions using RAG.
+- Verify source references.
+- Test questions for which the documents contain no supporting information.
+
+Actual OCR accuracy depends on image quality, document layout, language data, and Tesseract configuration.
 
 ---
 
@@ -626,6 +820,12 @@ http://127.0.0.1:8000/docs
 ```powershell
 docker compose down
 ```
+
+**Docker OCR Note:**
+
+For OCR functionality inside Docker, the container image must also have the Tesseract executable and the required language data (`eng` and `tha`) installed.
+
+Installing Tesseract on the Windows host does not automatically make it available inside a Docker container.
 
 The application uses persistent local storage for ChromaDB so indexed vectors can remain available across container restarts.
 
@@ -703,7 +903,7 @@ smartbank-ai-document-intelligence/
 | `app/repositories/` | Data access layer for ChromaDB |
 | `app/schemas/` | Request and response models, similar to DTOs |
 | `app/services/` | Business logic for document processing, extraction, and RAG |
-| `data/uploads/` | Temporary uploaded documents; ignored by Git |
+| `data/uploads/` | Uploaded documents; ignored by Git except `.gitkeep` |
 | `data/chroma_gemini/` | Persistent ChromaDB vector storage; ignored by Git |
 | `sample_documents/` | Fictional sample documents for demonstration |
 | `tests/` | Automated test cases |
@@ -716,20 +916,21 @@ smartbank-ai-document-intelligence/
 Topics to prepare when presenting this project:
 
 1. **PDF Processing:** What is the difference between extracting selectable PDF text and OCR?
-2. **OCR:** How does Tesseract process scanned PDF pages?
-3. **Chunking:** Why split documents into chunks? What is the purpose of chunk overlap?
-4. **Embeddings:** How does Gemini convert text into numerical vectors?
-5. **Vector Search:** How does ChromaDB retrieve relevant document chunks?
-6. **RAG:** How does retrieved context help an LLM generate grounded answers?
-7. **LangChain:** What components are used for prompts, document splitting, embeddings, and vector retrieval?
-8. **Source References:** Why return filenames, page numbers, and excerpts?
-9. **Hallucination:** How does the application reduce the risk of unsupported answers?
-10. **Structured Extraction:** How does Pydantic validate LLM-generated JSON?
-11. **Backend Architecture:** What are the responsibilities of API, Service, Repository, and Schema layers?
-12. **Logging:** How does middleware capture request IDs, response status codes, and processing duration?
-13. **Docker:** How are application configuration and persistent ChromaDB storage handled?
-14. **Security:** What additional controls are needed before processing real banking documents?
-15. **Evaluation:** How would you measure retrieval quality and answer faithfulness?
+2. **OCR:** How do PyMuPDF, Pillow, and Tesseract work together when processing scanned PDFs?
+3. **Direct Image OCR:** Why can JPG and PNG files be processed without PyMuPDF?
+4. **Chunking:** Why split documents into chunks? What is the purpose of chunk overlap?
+5. **Embeddings:** How does Gemini convert text into numerical vectors?
+6. **Vector Search:** How does ChromaDB retrieve relevant document chunks?
+7. **RAG:** How does retrieved context help an LLM generate grounded answers?
+8. **LangChain:** What components are used for prompts, document splitting, embeddings, and vector retrieval?
+9. **Source References:** Why return filenames, page numbers, and excerpts?
+10. **Hallucination:** How does the application reduce the risk of unsupported answers?
+11. **Structured Extraction:** How does Pydantic validate LLM-generated JSON?
+12. **Backend Architecture:** What are the responsibilities of API, Service, Repository, and Schema layers?
+13. **Logging:** How does middleware capture request IDs, response status codes, and processing duration?
+14. **Docker:** How are application configuration and persistent ChromaDB storage handled?
+15. **Security:** What additional controls are needed before processing real banking documents?
+16. **Evaluation:** How would you measure retrieval quality, OCR accuracy, and answer faithfulness?
 
 ---
 
@@ -737,26 +938,30 @@ Topics to prepare when presenting this project:
 
 This is a portfolio demonstration, not a production-ready banking platform.
 
-Current limitations:
+### Current Limitations
 
 - Authentication and authorization are not implemented.
 - Tenant isolation is not implemented.
 - Encryption at rest and comprehensive secrets management are not implemented.
 - Malware scanning and content-disarm controls are not implemented.
 - OCR requires a locally installed Tesseract executable and language data.
+- OCR accuracy depends on image quality, document layout, and language configuration.
 - Direct PDF-to-structured-extraction workflow is a future improvement; the current extraction endpoint accepts text.
 - Thai OCR and Thai retrieval require further evaluation with representative Thai documents.
 - RAG retrieval quality and answer faithfulness have not yet been comprehensively evaluated.
+- Docker OCR requires Tesseract and language data to be installed inside the container.
 
-Potential production improvements:
+### Potential Production Improvements
 
 - Implement authentication, role-based access control, and tenant isolation.
 - Add encryption at rest and secure document storage.
 - Add malware scanning and upload content validation.
-- Implement distributed tracing and centralized log management.
+- Improve OCR preprocessing and document layout handling.
+- Implement retrieval filtering and reranking.
+- Implement automated RAG evaluation and retrieval quality metrics.
+- Add distributed tracing and centralized log management.
 - Add rate limiting and API usage monitoring.
 - Add Gemini API retry policies and cost monitoring.
-- Implement automated RAG evaluation and retrieval quality metrics.
 - Add monitoring, alerting, and production deployment pipelines.
 
 Structured JSON logging and HTTP request logging are already implemented as part of the current project.
@@ -765,7 +970,7 @@ Structured JSON logging and HTTP request logging are already implemented as part
 
 ## GitHub Description
 
-Backend-only AI document intelligence application built with Python, FastAPI, LangChain, Google Gemini, ChromaDB, RAG, PDF processing, OCR, structured information extraction, JSON logging, Pytest, and Docker.
+Backend-only AI document intelligence application built with Python, FastAPI, LangChain, Google Gemini, ChromaDB, RAG, multi-format document processing, Thai-English OCR, structured information extraction, JSON logging, Pytest, and Docker.
 
 ---
 
